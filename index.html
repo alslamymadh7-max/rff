@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>رَفّ</title>
+<meta name="description" content="رَفّ تطبيق لمشاركة الملفات الدراسية بين الطلاب. تنشر ملاحظات نصية وصور ومحاضرات PDF وتصنفها حسب المادة وتبحث فيها وتفتحها. يشبه رفّ مكتبة مرتبًا بمجلدات ملونة.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Readex+Pro:wght@300;400;600&display=swap">
+<style>
+:root{--bg:#E6EAF0;--sf:#fff;--ink:#101B33;--mu:#68738F;--ln:#D3D9E4;--hl:#FFD23F;--onhl:#101B33;--sh:0 6px 0 rgba(16,27,51,.07);
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--claude-color:var(--ink);--claude-background:var(--sf);--claude-height:36px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0D1324;--sf:#18203A;--ink:#EDF0FA;--mu:#94A0C0;--ln:#2A3556;--sh:0 6px 0 rgba(0,0,0,.25)}}
+:root[data-theme="dark"]{--bg:#0D1324;--sf:#18203A;--ink:#EDF0FA;--mu:#94A0C0;--ln:#2A3556;--sh:0 6px 0 rgba(0,0,0,.25)}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+input,textarea{-webkit-user-select:text;user-select:text}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.6 'Readex Pro',Tahoma,system-ui,sans-serif;cursor:default}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--hl);outline-offset:2px}
+#app{height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;position:relative}
+header{padding:18px 20px 10px;display:flex;align-items:center;justify-content:space-between}
+h1{font:400 40px/1 Lalezar,'Readex Pro',sans-serif;margin:0;letter-spacing:0}
+.cnt{color:var(--mu);font-size:13px;margin-top:2px}
+.search{margin:4px 20px 12px;position:relative}
+.search input{width:100%;height:46px;border:2px solid var(--ln);background:var(--sf);color:var(--ink);border-radius:14px;padding:0 16px;font:inherit}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 20px 14px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:7px 14px 5px;background:var(--sf);border-radius:12px 12px 4px 4px;border-bottom:5px solid var(--c);font-size:14px}
+.chip.on{background:var(--c);color:#fff;border-bottom-color:var(--ink)}
+main{flex:1;overflow-y:auto;padding:12px 20px 120px;-webkit-overflow-scrolling:touch}
+.card{position:relative;display:block;width:100%;text-align:right;background:var(--sf);border-radius:6px 20px 20px 20px;margin:0 0 22px;padding:14px 16px 14px;box-shadow:var(--sh);transition:transform .12s}
+.card:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(16,27,51,.07)}
+.card::before{content:"";position:absolute;top:-9px;right:0;width:84px;height:10px;background:var(--c);border-radius:8px 8px 0 0}
+.sj{font-size:12.5px;color:var(--c);font-weight:600}
+.ti{font-weight:600;font-size:17px;line-height:1.4;margin:2px 0 4px}
+.by{font-size:12.5px;color:var(--mu)}
+.th{margin:10px 0 2px;border-radius:10px;overflow:hidden;background:var(--bg);height:140px;display:flex;align-items:center;justify-content:center}
+.th img{width:100%;height:100%;object-fit:cover;pointer-events:none}
+.th.pdf{font:400 34px Lalezar,sans-serif;color:var(--c)}
+.sn{margin:6px 0 2px;color:var(--mu);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.empty{text-align:center;padding:56px 20px;color:var(--mu)}
+.empty b{display:block;font:400 26px Lalezar,sans-serif;color:var(--ink);margin-bottom:6px}
+nav{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:20px;right:20px;height:64px;background:var(--ink);color:var(--bg);border-radius:22px;display:flex;align-items:center;justify-content:space-around;box-shadow:0 10px 24px rgba(0,0,0,.25)}
+nav .t{flex:1;height:100%;font-size:14px;opacity:.6}
+nav .t.on{opacity:1;font-weight:600;box-shadow:inset 0 -4px 0 var(--hl)}
+nav .t.on{border-radius:22px}
+.plus{flex:none;width:68px;height:68px;margin-top:-30px;border-radius:50%;background:var(--hl);color:var(--onhl);font:400 38px/1 Lalezar,sans-serif;border:5px solid var(--bg);display:flex;align-items:center;justify-content:center}
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:5;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);transform:translateY(100%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s .28s}
+.sheet.open{transform:none;visibility:visible;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.sheet>.in{width:100%;max-width:560px;margin:0 auto;height:100%;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:10px;padding:14px 16px}
+.x{width:42px;height:42px;border-radius:14px;background:var(--sf);font-size:20px;flex:none}
+.bar h2{font:400 24px Lalezar,sans-serif;margin:0;flex:1;line-height:1.2}
+.body{flex:1;overflow-y:auto;padding:4px 20px 28px}
+.vw img{width:100%;border-radius:12px;display:block;pointer-events:none}
+.vw iframe{width:100%;height:68vh;border:0;border-radius:12px;background:#fff}
+.vw .txt{background:var(--sf);border-radius:14px;padding:16px;white-space:pre-wrap;line-height:1.9;font-size:16px}
+.act{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.btn{height:46px;padding:0 20px;border-radius:14px;background:var(--sf);font-weight:600;border:2px solid var(--ln);display:inline-flex;align-items:center}
+.btn.pri{background:var(--hl);color:var(--onhl);border-color:var(--hl)}
+.btn.bad{color:#D6334A}
+.btn[disabled]{opacity:.5}
+.f{margin:0 0 18px}
+.f label{display:block;font-size:13px;color:var(--mu);margin-bottom:6px}
+.f input[type=text],.f textarea{width:100%;border:2px solid var(--ln);background:var(--sf);color:var(--ink);border-radius:14px;padding:12px 14px;font:inherit}
+.f textarea{min-height:170px;resize:none}
+.seg{display:flex;background:var(--sf);border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;height:42px;border-radius:11px}
+.seg button.on{background:var(--ink);color:var(--bg);font-weight:600}
+.pick{width:100%;min-height:130px;border:2px dashed var(--mu);border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--mu);overflow:hidden;padding:12px;text-align:center}
+.pick img{max-height:200px;max-width:100%;border-radius:10px}
+.note{font-size:13px;color:var(--mu);background:var(--sf);border-radius:12px;padding:10px 14px;margin-bottom:14px}
+#toast{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));left:50%;transform:translate(-50%,-90px);background:var(--ink);color:var(--bg);padding:10px 20px;border-radius:14px;z-index:9;transition:transform .3s;font-weight:600}
+#toast.on{transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div><h1>رَفّ</h1><div class="cnt" id="cnt"></div></div>
+    
+  </header>
+  <div class="search"><input id="q" type="text" placeholder="ابحث عن ملف أو زميل" autocomplete="off"></div>
+  <div class="chips" id="chips"></div>
+  <main id="list"></main>
+  <nav>
+    <button class="t on" id="t-all">الكل</button>
+    <button class="plus" id="add" aria-label="إضافة ملف">+</button>
+    <button class="t" id="t-me">ملفاتي</button>
+  </nav>
+</div>
+
+<div class="sheet" id="view"><div class="in">
+  <div class="bar"><button class="x" id="vx" aria-label="إغلاق">✕</button><h2 id="vt"></h2></div>
+  <div class="body"><div class="by" id="vm" style="margin-bottom:12px"></div><div class="vw" id="vb"></div><div class="act" id="va"></div></div>
+</div></div>
+
+<div class="sheet" id="new"><div class="in">
+  <div class="bar"><button class="x" id="nx" aria-label="إغلاق">✕</button><h2>ملف جديد</h2></div>
+  <div class="body">
+    <div class="f"><label>العنوان</label><input type="text" id="nt" maxlength="80" placeholder="مثال: ملخص الفصل الثالث"></div>
+    <div class="f"><label>المادة</label><div class="chips" id="nsj" style="padding:0"></div></div>
+    <div class="f"><label>نوع الملف</label><div class="seg" id="nk"></div></div>
+    <div class="f" id="nc"></div>
+    <div class="f"><label>اسمك</label><input type="text" id="nn" maxlength="30" placeholder="يظهر تحت الملف"></div>
+    <div class="note" id="nnote" hidden></div>
+    <button class="btn pri" id="go" style="width:100%;justify-content:center">انشر الملف</button>
+  </div>
+</div></div>
+<div id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const h=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const COL={'رياضيات':'#3A6BFF','فيزياء':'#8A4DFF','كيمياء':'#0EA47A','أحياء':'#6F9A00','عربي':'#E0457B','إنجليزي':'#E07F00','حاسب':'#0095B5','أخرى':'#7A869E'};
+const SUBJ=Object.keys(COL);
+const KIND={text:'نص',image:'صورة',pdf:'PDF'};
+let uid,me='';
+try{uid=localStorage.getItem('rf_uid')||('u'+Math.random().toString(36).slice(2)+Date.now().toString(36));localStorage.setItem('rf_uid',uid);me=localStorage.getItem('rf_nm')||''}catch(e){uid='u'+Math.random().toString(36).slice(2)}
+let db=null,assets=null,files=[],loaded=false,tab='all',sub='',q='',kind='text',nsub='',picked=null,busy=false,prevURL=null;
+
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2200)}
+const open=(el)=>el.classList.add('open'),shut=(el)=>el.classList.remove('open');
+
+function chips(box,on,fn,withAll){
+  box.textContent='';
+  if(withAll){const b=h('button','chip'+(on===''?' on':''),'الكل');b.style.setProperty('--c','#101B33');b.onclick=()=>fn('');box.append(b)}
+  SUBJ.forEach(s=>{const b=h('button','chip'+(on===s?' on':''),s);b.style.setProperty('--c',COL[s]);b.onclick=()=>fn(s);box.append(b)});
+}
+
+function render(){
+  chips($('#chips'),sub,s=>{sub=s;render()},true);
+  $('#cnt').textContent=loaded?(files.length?files.length+' ملف مشترك':'لا ملفات بعد'):'';
+  const L=$('#list');L.textContent='';
+  const k=q.trim();
+  const rows=files.filter(f=>(tab==='all'||f.uid===uid)&&(!sub||f.subject===sub)&&(!k||[f.title,f.by,f.subject,f.text].join(' ').includes(k)));
+  if(!rows.length){
+    const e=h('div','empty');
+    if(!db&&loaded){e.append(h('b','','الرفّ غير موصول'),h('span','','أكمل إعداد Supabase داخل الملف حسب التعليمات'))}
+    else if(!loaded){e.append(h('b','','لحظة…'),h('span','','نرتّب الرفّ'))}
+    else if(files.length){e.append(h('b','','لا نتائج'),h('span','','جرّب مادة أخرى أو كلمة مختلفة'))}
+    else{e.append(h('b','','الرفّ فارغ'),h('span','','أضف أول ملف بالضغط على زر +'))}
+    L.append(e);return;
+  }
+  rows.forEach(f=>{
+    const c=h('button','card');c.style.setProperty('--c',COL[f.subject]||COL['أخرى']);
+    c.append(h('div','sj',f.subject+' • '+KIND[f.kind]),h('div','ti',f.title),h('div','by','بواسطة '+(f.by||'طالب')+' • '+new Date(f.ts).toLocaleDateString('ar')));
+    if(f.kind==='image'&&f.url){const t=h('div','th'),i=h('img');i.src=f.url;i.alt='';t.append(i);c.append(t)}
+    else if(f.kind==='pdf'){c.append(h('div','th pdf','PDF'))}
+    else if(f.kind==='text'){c.append(h('div','sn',f.text||''))}
+    c.onclick=()=>show(f);L.append(c);
+  });
+}
+
+function show(f){
+  $('#vt').textContent=f.title;
+  $('#vm').textContent=f.subject+' • بواسطة '+(f.by||'طالب');
+  const b=$('#vb'),a=$('#va');b.textContent='';a.textContent='';
+  const url=f.url||'';
+  if(f.kind==='image'){const i=h('img');i.src=url;i.alt=f.title;b.append(i)}
+  else if(f.kind==='pdf'){const fr=h('iframe');fr.src=url;fr.title=f.title;b.append(fr);const o=h('a','btn pri','فتح في صفحة كاملة');o.href=url;o.target='_blank';o.rel='noopener';a.append(o)}
+  else{b.append(h('div','txt',f.text||''));const c=h('button','btn pri','نسخ النص');c.onclick=async()=>{try{await navigator.clipboard.writeText(f.text);toast('تم النسخ')}catch(e){toast('تعذّر النسخ')}};a.append(c)}
+  open($('#view'));
+}
+
+function buildNew(){
+  chips($('#nsj'),nsub,s=>{nsub=s;buildNew()},false);
+  const sg=$('#nk');sg.textContent='';
+  Object.keys(KIND).forEach(k=>{const b=h('button',k===kind?'on':'',KIND[k]);b.onclick=()=>{kind=k;picked=null;buildNew()};sg.append(b)});
+  const n=$('#nnote');n.hidden=!!db;if(!db)n.textContent='الرفّ غير موصول بعد. ضع رابط Supabase والمفتاح داخل الملف ليعمل النشر.';
+  const box=$('#nc');box.textContent='';
+  if(kind==='text'){const l=h('label','','النص');const t=h('textarea');t.id='ntx';t.placeholder='اكتب الملخص أو الملاحظات هنا';box.append(l,t)}
+  else{
+    const p=h('button','pick');
+    if(picked){if(kind==='image'){if(prevURL)URL.revokeObjectURL(prevURL);prevURL=URL.createObjectURL(picked);const i=h('img');i.src=prevURL;i.alt='';p.append(i)}p.append(h('span','',picked.name))}
+    else p.append(h('b','',kind==='image'?'اختر صورة':'اختر ملف PDF'),h('span','','اضغط للاختيار من جهازك'));
+    const inp=h('input');inp.type='file';inp.accept=kind==='image'?'image/*':'application/pdf';inp.hidden=true;
+    inp.onchange=()=>{const f=inp.files[0];if(f){if(f.size>25*1024*1024){toast('الحجم أكبر من 25 ميجا');return}picked=f;buildNew()}};
+    p.onclick=()=>inp.click();box.append(h('label','','الملف'),p,inp);
+  }
+}
+
+async function publish(){
+  if(busy)return;
+  const title=$('#nt').value.trim(),by=$('#nn').value.trim();
+  if(!db)return toast('سجّل الدخول أولًا');
+  if(!title)return toast('اكتب عنوانًا للملف');
+  if(!nsub)return toast('اختر المادة');
+  if(!by)return toast('اكتب اسمك');
+  const doc={title,subject:nsub,kind,author:by,uid,ts:Date.now()};
+  if(kind==='text'){const t=$('#ntx').value.trim();if(!t)return toast('اكتب النص');doc.text=t}
+  else if(!picked)return toast('اختر ملفًا');
+  busy=true;const g=$('#go');g.disabled=true;g.textContent='جارٍ النشر…';
+  try{
+    if(kind!=='text'){const ext=(picked.name.split('.').pop()||'bin').replace(/[^a-z0-9]/gi,'').slice(0,5)||'bin';const path=Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+ext;const up=await sb.storage.from('files').upload(path,picked,{contentType:picked.type});if(up.error)throw up.error;doc.url=sb.storage.from('files').getPublicUrl(path).data.publicUrl}
+    const ins=await sb.from('files').insert(doc);if(ins.error)throw ins.error;await load();
+    try{localStorage.setItem('rf_nm',by)}catch(e){}
+    me=by;shut($('#new'));toast('تم النشر');
+  }catch(e){toast('تعذّر النشر، حاول مرة أخرى')}
+  busy=false;g.disabled=false;g.textContent='انشر الملف';
+}
+
+$('#q').oninput=e=>{q=e.target.value;render()};
+$('#t-all').onclick=()=>{tab='all';$('#t-all').classList.add('on');$('#t-me').classList.remove('on');render()};
+$('#t-me').onclick=()=>{tab='me';$('#t-me').classList.add('on');$('#t-all').classList.remove('on');render()};
+$('#add').onclick=()=>{kind='text';nsub='';picked=null;$('#nt').value='';$('#nn').value=me;buildNew();open($('#new'))};
+$('#vx').onclick=()=>{shut($('#view'));$('#vb').textContent=''};
+$('#nx').onclick=()=>shut($('#new'));
+$('#go').onclick=publish;
+document.addEventListener('contextmenu',e=>{if(!/INPUT|TEXTAREA/.test(e.target.tagName))e.preventDefault()});
+document.addEventListener('dragstart',e=>e.preventDefault());
+render();
+
+const SB_URL='',SB_KEY='';
+let sb=null;
+async function load(){
+  const r=await sb.from('files').select('*').order('ts',{ascending:false}).limit(300);
+  if(!r.error)files=r.data.map(x=>({...x,by:x.author}));
+  loaded=true;render();
+}
+(async()=>{
+  if(!SB_URL||!SB_KEY||!window.supabase){loaded=true;render();return}
+  sb=window.supabase.createClient(SB_URL,SB_KEY);db=sb;assets=true;
+  try{await load()}catch(e){loaded=true;render()}
+  setInterval(()=>load().catch(()=>{}),20000);
+})();
+</script>
+</body>
+</html>
